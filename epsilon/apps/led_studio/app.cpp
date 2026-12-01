@@ -1,6 +1,7 @@
 #include "app.h"
 
 #include <apps/i18n.h>
+#include <escher/container.h>
 #include <apps/icons/led_studio_icon.h>
 
 using namespace Escher;

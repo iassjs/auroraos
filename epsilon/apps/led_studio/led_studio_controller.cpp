@@ -38,31 +38,27 @@ static void drawRow(KDContext* ctx, int y, const char* label, int value, bool se
   KDColor bg = selected ? KDColor::RGB24(0x232833) : KDColor::RGB24(0x0F1115);
   KDColor fg = selected ? KDColor::RGB24(0x7C5CFF) : KDColor::RGB24(0xF3F5F7);
   ctx->fillRect(KDRect(10, y, 300, 22), bg);
-  ctx->drawString(label, KDPoint(14, y + 3), KDFont::Size::Small, fg, bg);
+  ctx->drawString(label, KDPoint(14, y + 3), KDGlyph::Style{.glyphColor = fg, .backgroundColor = bg, .font = KDFont::Size::Small});
   char buf[16];
   snprintf(buf, sizeof(buf), "%d", value);
-  ctx->drawString(buf, KDPoint(220, y + 3), KDFont::Size::Small, fg, bg);
+  ctx->drawString(buf, KDPoint(220, y + 3), KDGlyph::Style{.glyphColor = fg, .backgroundColor = bg, .font = KDFont::Size::Small});
 }
 
 void LedStudioController::LedView::drawRect(KDContext* ctx, KDRect rect) const {
   ctx->fillRect(rect, KDColor::RGB24(0x0F1115));
-  ctx->drawString("Aurora LED Studio", KDPoint(14, 10), KDFont::Size::Large,
-                  KDColor::RGB24(0x7C5CFF), KDColor::RGB24(0x0F1115));
+  ctx->drawString("Aurora LED Studio", KDPoint(14, 10), KDGlyph::Style{.glyphColor = KDColor::RGB24(0x7C5CFF), .backgroundColor = KDColor::RGB24(0x0F1115), .font = KDFont::Size::Large});
   ctx->fillRect(KDRect(14, 40, 60, 30), m_color);
-  ctx->drawRect(KDRect(14, 40, 60, 30), KDColor::RGB24(0xF3F5F7));
+  ctx->strokeRect(KDRect(14, 40, 60, 30), KDColor::RGB24(0xF3F5F7));
   const char* modeName = m_mode == 0 ? "OFF" : "SOLID";
-  ctx->drawString("Mode:", KDPoint(84, 46), KDFont::Size::Small,
-                  KDColor::RGB24(0xA7B0BD), KDColor::RGB24(0x0F1115));
-  ctx->drawString(modeName, KDPoint(130, 46), KDFont::Size::Small,
-                  KDColor::RGB24(0xF3F5F7), KDColor::RGB24(0x0F1115));
+  ctx->drawString("Mode:", KDPoint(84, 46), KDGlyph::Style{.glyphColor = KDColor::RGB24(0xA7B0BD), .backgroundColor = KDColor::RGB24(0x0F1115), .font = KDFont::Size::Small});
+  ctx->drawString(modeName, KDPoint(130, 46), KDGlyph::Style{.glyphColor = KDColor::RGB24(0xF3F5F7), .backgroundColor = KDColor::RGB24(0x0F1115), .font = KDFont::Size::Small});
 
   drawRow(ctx, 86, "Rouge (R)", m_color.red(), m_selection == 0);
   drawRow(ctx, 112, "Vert (G)", m_color.green(), m_selection == 1);
   drawRow(ctx, 138, "Bleu (B)", m_color.blue(), m_selection == 2);
   drawRow(ctx, 164, "Luminosite", m_brightness, m_selection == 3);
   drawRow(ctx, 190, "Mode 0/1", m_mode, m_selection == 4);
-  ctx->drawString("Fleches:+/-  OK/EXE:appliquer  Back:quitter", KDPoint(10, 218),
-                  KDFont::Size::Small, KDColor::RGB24(0xA7B0BD), KDColor::RGB24(0x0F1115));
+  ctx->drawString("Fleches:+/-  OK/EXE:appliquer  Back:quitter", KDPoint(10, 218), KDGlyph::Style{.glyphColor = KDColor::RGB24(0xA7B0BD), .backgroundColor = KDColor::RGB24(0x0F1115), .font = KDFont::Size::Small});
 }
 
 LedStudioController::LedStudioController(Responder* parentResponder)

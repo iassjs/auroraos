@@ -38,15 +38,15 @@ void Controller::DashboardView::drawRect(KDContext* ctx, KDRect rect) const {
 
   // Header
   ctx->fillRect(KDRect(0, 0, 320, kHeaderHeight), KDColor::RGB24(0x141821));
-  ctx->drawString("AURORA", KDPoint(kLeftMargin, 4), KDFont::Size::Large, accent, KDColor::RGB24(0x141821));
-  ctx->drawString("OS", KDPoint(kLeftMargin + 72, 7), KDFont::Size::Small, muted, KDColor::RGB24(0x141821));
+  ctx->drawString("AURORA", KDPoint(kLeftMargin, 4), KDGlyph::Style{.glyphColor = accent, .backgroundColor = KDColor::RGB24(0x141821), .font = KDFont::Size::Large});
+  ctx->drawString("OS", KDPoint(kLeftMargin + 72, 7), KDGlyph::Style{.glyphColor = muted, .backgroundColor = KDColor::RGB24(0x141821), .font = KDFont::Size::Small});
   // LED indicator
   KDColor led = Ion::LED::getColor();
   ctx->fillRect(KDRect(286, 7, 10, 10), led);
-  ctx->drawRect(KDRect(286, 7, 10, 10), muted);
+  ctx->strokeRect(KDRect(286, 7, 10, 10), muted);
   // Battery
   const char* batt = Ion::Battery::isCharging() ? "CHG" : "BAT";
-  ctx->drawString(batt, KDPoint(250, 6), KDFont::Size::Small, muted, KDColor::RGB24(0x141821));
+  ctx->drawString(batt, KDPoint(250, 6), KDGlyph::Style{.glyphColor = muted, .backgroundColor = KDColor::RGB24(0x141821), .font = KDFont::Size::Small});
 
   // Info card
   int cardY = kHeaderHeight + 4;
@@ -88,7 +88,7 @@ void Controller::DashboardView::drawRect(KDContext* ctx, KDRect rect) const {
   int fy = y0 + kVisibleRows * kRowHeight + 2;
   if (fy < 240) {
     ctx->fillRect(KDRect(0, fy, 320, 240 - fy), KDColor::RGB24(0x141821));
-    ctx->drawString("OK:ouvrir  Fleches:naviguer  0-9:raccourci", KDPoint(8, fy + 3), KDFont::Size::Small, muted, KDColor::RGB24(0x141821));
+    ctx->drawString("OK:ouvrir  Fleches:naviguer  0-9:raccourci", KDPoint(8, fy + 3), KDGlyph::Style{.glyphColor = muted, .backgroundColor = KDColor::RGB24(0x141821), .font = KDFont::Size::Small});
   }
 }
 
