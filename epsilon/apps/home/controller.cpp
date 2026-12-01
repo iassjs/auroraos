@@ -1,161 +1,101 @@
-#include "controller.h"
+﻿#include "controller.h"
 
 #include <apps/apps_container.h>
 #include <apps/exam_mode_manager.h>
 #include <apps/home/apps_layout.h>
-#include <ion/keyboard/layout_events.h>
-#include <poincare/preferences.h>
+#include <ion/led.h>
+#include <ion/battery.h>
+#include <escher/theme/color_picker.h>
+
+#include <algorithm>
+#include <cassert>
 
 #include "app.h"
 
-extern "C" {
-#include <assert.h>
-}
-
 using namespace Escher;
-using namespace Poincare;
 
 namespace Home {
 
-Controller::ContentView::ContentView(
-    Controller* controller, SelectableTableViewDataSource* selectionDataSource)
-    : m_selectableTableView(controller, controller, selectionDataSource,
-                            controller) {
-  m_selectableTableView.setVerticalCellOverlap(0);
-  m_selectableTableView.setMargins(k_margins);
-  m_selectableTableView.setBackgroundColor(ThemeComponent::DefaultBackground);
-  m_selectableTableView.decorator()->setVerticalMargins(
-      {k_indicatorMargin, k_indicatorMargin - k_bottomMargin});
-}
+static constexpr int kHeaderHeight = 26;
+static constexpr int kCardHeight = 44;
+static constexpr int kRowHeight = 26;
+static constexpr int kVisibleRows = 5;
+static constexpr int kLeftMargin = 8;
 
-SelectableTableView* Controller::ContentView::selectableTableView() {
-  return &m_selectableTableView;
-}
+Controller::DashboardView::DashboardView() : View(), m_selection(0), m_scroll(0) {}
 
-void Controller::ContentView::reloadBottomRow(
-    SimpleTableViewDataSource* dataSource, int lastIconColumn) {
-  /* We mark the missing icons on the last row as dirty. */
-  for (int i = lastIconColumn + 1; i < dataSource->numberOfColumns(); i++) {
-    markRectAsDirty(KDRect(dataSource->columnWidth(0) * i,
-                           dataSource->rowHeight(0), dataSource->columnWidth(0),
-                           dataSource->rowHeight(0)));
+void Controller::DashboardView::setSelection(int sel) { m_selection = sel; markRectAsDirty(bounds()); }
+void Controller::DashboardView::setScroll(int s) { m_scroll = s; markRectAsDirty(bounds()); }
+
+void Controller::DashboardView::drawRect(KDContext* ctx, KDRect rect) const {
+  KDColor bg = KDColor::RGB24(0x0F1115);
+  KDColor surface = KDColor::RGB24(0x181C22);
+  KDColor surface2 = KDColor::RGB24(0x232833);
+  KDColor accent = KDColor::RGB24(0x7C5CFF);
+  KDColor text = KDColor::RGB24(0xF3F5F7);
+  KDColor muted = KDColor::RGB24(0xA7B0BD);
+  ctx->fillRect(rect, bg);
+
+  // Header
+  ctx->fillRect(KDRect(0, 0, 320, kHeaderHeight), KDColor::RGB24(0x141821));
+  ctx->drawString("AURORA", KDPoint(kLeftMargin, 4), KDFont::Size::Large, accent, KDColor::RGB24(0x141821));
+  ctx->drawString("OS", KDPoint(kLeftMargin + 72, 7), KDFont::Size::Small, muted, KDColor::RGB24(0x141821));
+  // LED indicator
+  KDColor led = Ion::LED::getColor();
+  ctx->fillRect(KDRect(286, 7, 10, 10), led);
+  ctx->drawRect(KDRect(286, 7, 10, 10), muted);
+  // Battery
+  const char* batt = Ion::Battery::isCharging() ? "CHG" : "BAT";
+  ctx->drawString(batt, KDPoint(250, 6), KDFont::Size::Small, muted, KDColor::RGB24(0x141821));
+
+  // Info card
+  int cardY = kHeaderHeight + 4;
+  ctx->fillRect(KDRect(kLeftMargin, cardY, 304, kCardHeight), surface);
+  ctx->drawString("Dashboard", KDPoint(kLeftMargin + 8, cardY + 4), KDFont::Size::Small, text, surface);
+  ctx->drawString("Nouveau shell Aurora - selectionne une app", KDPoint(kLeftMargin + 8, cardY + 22), KDFont::Size::Small, muted, surface);
+  ctx->fillRect(KDRect(kLeftMargin, cardY, 3, kCardHeight), accent);
+
+  // App list
+  AppsContainer* container = AppsContainer::sharedAppsContainer();
+  int total = container->numberOfApps() - 1;
+  int y0 = cardY + kCardHeight + 6;
+  for (int i = 0; i < kVisibleRows; i++) {
+    int idx = m_scroll + i;
+    if (idx >= total) break;
+    int y = y0 + i * kRowHeight;
+    bool selected = (idx == m_selection);
+    KDColor rowBg = selected ? surface2 : (i % 2 == 0 ? surface : bg);
+    ctx->fillRect(KDRect(kLeftMargin, y, 304, kRowHeight - 2), rowBg);
+    if (selected) ctx->fillRect(KDRect(kLeftMargin, y, 4, kRowHeight - 2), accent);
+
+    int appIdx = idx + 1;
+    I18n::Message msg = I18n::Message::Default;
+    if (appIdx < container->numberOfBuiltinApps()) {
+      const ::App::Descriptor* desc = container->appSnapshotAtIndex(PermutedAppSnapshotIndex(appIdx))->descriptor();
+      msg = desc->upperName();
+    }
+    if (msg != I18n::Message::Default) {
+      ctx->drawString(I18n::translate(msg), KDPoint(kLeftMargin + 14, y + 5), KDFont::Size::Small, selected ? accent : text, rowBg);
+    } else {
+      ctx->drawString("EXTERNAL", KDPoint(kLeftMargin + 14, y + 5), KDFont::Size::Small, selected ? accent : text, rowBg);
+    }
+    char num[2] = {0, 0};
+    if (idx < 9) num[0] = static_cast<char>('1' + idx);
+    else if (idx == 9) num[0] = '0';
+    if (num[0]) ctx->drawString(num, KDPoint(296, y + 5), KDFont::Size::Small, muted, rowBg);
   }
-}
 
-View* Controller::ContentView::subviewAtIndex(int index) {
-  assert(index == 0);
-  return &m_selectableTableView;
-}
-
-void Controller::ContentView::layoutSubviews(bool force) {
-  /* Selectable table view's bottom margin is used for vertical scroll: we
-   * scroll to the selected cell's farthest pixel + bottom margin. For home app,
-   * instead of having a bottom margin, we reduce the frame of the selectable
-   * table view and ContentView::drawRect will take care of drawing the white
-   * pixels at the bottom of the screen. */
-  KDRect frame =
-      KDRect(KDPointZero, bounds().width(), bounds().height() - k_bottomMargin);
-  setChildFrame(&m_selectableTableView, frame, force);
+  int fy = y0 + kVisibleRows * kRowHeight + 2;
+  if (fy < 240) {
+    ctx->fillRect(KDRect(0, fy, 320, 240 - fy), KDColor::RGB24(0x141821));
+    ctx->drawString("OK:ouvrir  Fleches:naviguer  0-9:raccourci", KDPoint(8, fy + 3), KDFont::Size::Small, muted, KDColor::RGB24(0x141821));
+  }
 }
 
 Controller::Controller(Responder* parentResponder,
                        SelectableTableViewDataSource* selectionDataSource)
-    : ViewController(parentResponder), m_view(this, selectionDataSource) {}
-
-bool Controller::handleEvent(Ion::Events::Event event) {
-  if (event == Ion::Events::OK || event == Ion::Events::EXE) {
-    switchToSelectedApp();
-    return true;
-  }
-  if (event == Ion::Events::Home || event == Ion::Events::Back) {
-    m_view.selectableTableView()->selectCellAtLocation(0, 0);
-    return true;
-  }
-  if (event == Ion::Events::Right &&
-      selectionDataSource()->selectedRow() < numberOfRows() - 1) {
-    m_view.selectableTableView()->selectCellAtLocation(
-        0, selectionDataSource()->selectedRow() + 1);
-    return true;
-  }
-  if (event == Ion::Events::Left && selectionDataSource()->selectedRow() > 0) {
-    m_view.selectableTableView()->selectCellAtLocation(
-        k_numberOfColumns - 1, selectionDataSource()->selectedRow() - 1);
-    return true;
-  }
-  // Handle keys from 0 to 9
-  const char* eventTextPtr = event.text();
-  if (eventTextPtr != nullptr && eventTextPtr[0] != 0 && eventTextPtr[1] == 0 &&
-      eventTextPtr[0] >= '0' && eventTextPtr[0] <= '9') {
-    int iconIndex;
-    if (eventTextPtr[0] == '0') {
-      // Settings app is the last visible builtin app
-      iconIndex = numberOfIcons() - 1 -
-                  AppsContainer::sharedAppsContainer()->numberOfExternalApps();
-    } else {
-      iconIndex = eventTextPtr[0] - '1';
-    }
-    if (iconIndex >= AppsContainer::sharedAppsContainer()->numberOfApps()) {
-      return false;
-    }
-    int col = columnOfIconAtIndex(iconIndex);
-    int row = rowOfIconAtIndex(iconIndex);
-    if (col == m_view.selectableTableView()->selectedColumn() &&
-        row == m_view.selectableTableView()->selectedRow()) {
-      // We were already on the selected app
-      switchToSelectedApp();
-      return true;
-    }
-    m_view.selectableTableView()->selectCellAtLocation(col, row);
-    return true;
-  }
-  // Handle Down when less than 3 icons at last row
-  if (event == Ion::Events::Down &&
-      selectionDataSource()->selectedRow() == numberOfRows() - 2) {
-    // Otherwise would have been handled by SelectableTableView
-    assert(selectionDataSource()->selectedColumn() > columnOfLastIcon());
-    m_view.selectableTableView()->selectCellAtLocation(columnOfLastIcon(),
-                                                       numberOfRows() - 1);
-    return true;
-  }
-  return false;
-}
-
-void Controller::handleResponderChainEvent(ResponderChainEvent event) {
-  if (event.type == ResponderChainEventType::HasBecomeFirst) {
-    if (selectionDataSource()->selectedRow() == -1) {
-      selectionDataSource()->selectCellAtLocation(0, 0);
-    }
-    App::app()->setFirstResponder(m_view.selectableTableView());
-  } else {
-    ViewController::handleResponderChainEvent(event);
-  }
-}
-
-HighlightCell* Controller::reusableCell(int index) {
-  assert(0 <= index && index < reusableCellCount());
-  return &m_reusableCells[index];
-}
-
-void Controller::fillCellForLocation(HighlightCell* cell, int column, int row) {
-  AppCell* appCell = static_cast<AppCell*>(cell);
-  AppsContainer* container = AppsContainer::sharedAppsContainer();
-  int appIdx = indexOfAppAtColumnAndRow(column, row);
-  if (appIdx >= container->numberOfApps()) {
-    appCell->setVisible(false);
-  } else {
-    appCell->setVisible(true);
-    if (appIdx < container->numberOfBuiltinApps()) {
-      const ::App::Descriptor* descriptor =
-          container->appSnapshotAtIndex(PermutedAppSnapshotIndex(appIdx))
-              ->descriptor();
-      appCell->setBuiltinAppDescriptor(descriptor);
-    } else {
-      Ion::ExternalApps::App a = container->externalAppAtIndex(
-          appIdx - container->numberOfBuiltinApps());
-      appCell->setExternalApp(a);
-    }
-  }
-}
+    : ViewController(parentResponder), m_view(), m_selection(0), m_scroll(0),
+      m_selectionDataSource(selectionDataSource) {}
 
 int Controller::numberOfIcons() const {
   AppsContainer* container = AppsContainer::sharedAppsContainer();
@@ -163,32 +103,67 @@ int Controller::numberOfIcons() const {
   return container->numberOfApps() - 1;
 }
 
-void Controller::tableViewDidChangeSelectionAndDidScroll(
-    SelectableTableView* t, int previousSelectedCol, int previousSelectedRow,
-    KDPoint previousOffset, bool withinTemporarySelection) {
-  assert(t == m_view.selectableTableView());
-  /* If the number of icons is != 3*n, when we display the lowest row, no icons
-   * are redrawn on the last cells, so the cells are not cleaned. We need to
-   * redraw a white rect on these cells to hide the leftover icons. Ideally, we
-   * would have redrawn all the background in white and then redraw visible
-   * cells. However, the redrawing takes time and is visible at scrolling. Here,
-   * we avoid the background complete redrawing but the code is a bit clumsy. */
-  if (!withinTemporarySelection && t->selectedRow() == numberOfRows() - 1) {
-    m_view.reloadBottomRow(this, columnOfLastIcon());
+void Controller::ensureVisible() {
+  if (m_selection < m_scroll) m_scroll = m_selection;
+  if (m_selection >= m_scroll + kVisibleRows) m_scroll = m_selection - kVisibleRows + 1;
+  if (m_scroll < 0) m_scroll = 0;
+  m_view.setSelection(m_selection);
+  m_view.setScroll(m_scroll);
+}
+
+bool Controller::handleEvent(Ion::Events::Event event) {
+  int total = numberOfIcons();
+  if (event == Ion::Events::Down) {
+    if (m_selection < total - 1) { m_selection++; ensureVisible(); }
+    return true;
+  }
+  if (event == Ion::Events::Up) {
+    if (m_selection > 0) { m_selection--; ensureVisible(); }
+    return true;
+  }
+  if (event == Ion::Events::Right) {
+    if (m_selection < total - 1) { m_selection = std::min(total - 1, m_selection + kVisibleRows); ensureVisible(); }
+    return true;
+  }
+  if (event == Ion::Events::Left) {
+    if (m_selection > 0) { m_selection = std::max(0, m_selection - kVisibleRows); ensureVisible(); }
+    return true;
+  }
+  if (event == Ion::Events::OK || event == Ion::Events::EXE) {
+    switchToSelectedApp();
+    return true;
+  }
+  if (event == Ion::Events::Home || event == Ion::Events::Back) {
+    m_selection = 0; m_scroll = 0; ensureVisible();
+    return true;
+  }
+  const char* t = event.text();
+  if (t != nullptr && t[0] != 0 && t[1] == 0 && t[0] >= '0' && t[0] <= '9') {
+    int iconIndex = (t[0] == '0') ? (total - 1 - AppsContainer::sharedAppsContainer()->numberOfExternalApps()) : (t[0] - '1');
+    if (iconIndex >= 0 && iconIndex < total) {
+      if (iconIndex == m_selection) switchToSelectedApp();
+      else { m_selection = iconIndex; ensureVisible(); }
+      return true;
+    }
+  }
+  return false;
+}
+
+void Controller::handleResponderChainEvent(ResponderChainEvent event) {
+  if (event.type == ResponderChainEventType::HasBecomeFirst) {
+    App::app()->setFirstResponder(this);
+  } else {
+    ViewController::handleResponderChainEvent(event);
   }
 }
 
-SelectableTableViewDataSource* Controller::selectionDataSource() const {
-  return App::app()->snapshot();
-}
+void Controller::viewWillAppear() { ViewController::viewWillAppear(); ensureVisible(); }
 
 void Controller::switchToSelectedApp() {
   AppsContainer* container = AppsContainer::sharedAppsContainer();
-  int appIdx = indexOfAppAtColumnAndRow(selectionDataSource()->selectedColumn(),
-                                        selectionDataSource()->selectedRow());
+  int appIdx = m_selection + 1;
   if (appIdx < container->numberOfBuiltinApps()) {
-    ::App::Snapshot* selectedSnapshot =
-        container->appSnapshotAtIndex(PermutedAppSnapshotIndex(appIdx));
+    ::App::Snapshot* selectedSnapshot = container->appSnapshotAtIndex(PermutedAppSnapshotIndex(appIdx));
     if (appIsForbidden(selectedSnapshot->descriptor()->name())) {
       App::app()->displayWarning(forbiddenAppMessage());
     } else {
@@ -196,9 +171,8 @@ void Controller::switchToSelectedApp() {
     }
   } else {
     assert(ExamModeManager::ExamMode().ruleset() == ExamMode::Ruleset::Off);
-    m_view.reload();
-    Ion::ExternalApps::App a = container->externalAppAtIndex(
-        appIdx - container->numberOfBuiltinApps());
+    m_view.markWholeFrameAsDirty();
+    Ion::ExternalApps::App a = container->externalAppAtIndex(appIdx - container->numberOfBuiltinApps());
     container->switchToExternalApp(a);
   }
 }
@@ -206,16 +180,13 @@ void Controller::switchToSelectedApp() {
 bool Controller::appIsForbidden(I18n::Message appName) const {
   ExamMode examMode = ExamModeManager::ExamMode();
   return (appName == I18n::Message::CodeApp && examMode.forbidCodeApp()) ||
-         (appName == I18n::Message::ElementsApp &&
-          examMode.forbidElementsApp()) ||
+         (appName == I18n::Message::ElementsApp && examMode.forbidElementsApp()) ||
          (appName == I18n::Message::SolverApp && examMode.forbidSolverApp());
 }
 
 I18n::Message Controller::forbiddenAppMessage() const {
   ExamMode mode = ExamModeManager::ExamMode();
-  if (mode.ruleset() == ExamMode::Ruleset::PressToTest) {
-    return I18n::Message::ForbiddenAppInPressToTestMode;
-  }
+  if (mode.ruleset() == ExamMode::Ruleset::PressToTest) return I18n::Message::ForbiddenAppInPressToTestMode;
   assert(mode.isActive());
   return I18n::Message::ForbiddenAppInExamMode;
 }
