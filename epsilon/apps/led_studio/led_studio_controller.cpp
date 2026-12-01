@@ -5,7 +5,7 @@
 
 using namespace Escher;
 
-namespace LedStudio {
+namespace Led_studio {
 
 LedStudioController::LedView::LedView()
     : View(), m_color(KDColor::RGB24(0x7C5CFF)), m_brightness(80), m_selection(0), m_mode(1) {}
@@ -119,4 +119,4 @@ bool LedStudioController::handleEvent(Ion::Events::Event event) {
   return false;
 }
 
-}  // namespace LedStudio
+}  // namespace Led_studio

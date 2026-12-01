@@ -3,7 +3,7 @@
 #include <escher/app.h>
 #include "led_studio_controller.h"
 
-namespace LedStudio {
+namespace Led_studio {
 
 class App : public Escher::App {
  public:
@@ -25,4 +25,4 @@ class App : public Escher::App {
   LedStudioController m_controller;
 };
 
-}  // namespace LedStudio
+}  // namespace Led_studio

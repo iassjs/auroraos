@@ -5,7 +5,7 @@
 #include <ion/led.h>
 #include <kandinsky/color.h>
 
-namespace LedStudio {
+namespace Led_studio {
 
 class LedStudioController : public Escher::ViewController {
  public:
@@ -39,4 +39,4 @@ class LedStudioController : public Escher::ViewController {
   LedView m_view;
 };
 
-}  // namespace LedStudio
+}  // namespace Led_studio

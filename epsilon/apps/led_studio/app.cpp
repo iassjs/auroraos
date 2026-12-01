@@ -5,7 +5,7 @@
 
 using namespace Escher;
 
-namespace LedStudio {
+namespace Led_studio {
 
 I18n::Message App::Descriptor::name() const { return I18n::Message::LedStudioApp; }
 
@@ -28,4 +28,4 @@ void App::Snapshot::reset() {}
 App::App(Snapshot* snapshot)
     : Escher::App(snapshot, &m_controller), m_controller(&m_modalViewController) {}
 
-}  // namespace LedStudio
+}  // namespace Led_studio
