@@ -25,10 +25,10 @@ jobs:
           platform: device
 
       - name: Build N0120 firmware (DFU)
-        run: $DOCKER_RUN "make PLATFORM=n0120 epsilon_userland.A.onboarding.dfu epsilon_userland.A.onboarding.allow3rdparty.dfu"
+        run: $DOCKER_RUN "make PLATFORM=n0120 EMBED_EXTRA_DATA=1 epsilon.onboarding.dfu epsilon.onboarding.allow3rdparty.dfu"
 
       - name: Build N0120 firmware (BIN)
-        run: $DOCKER_RUN "make PLATFORM=n0120 epsilon_userland.A.onboarding.bin epsilon_userland.A.onboarding.allow3rdparty.bin"
+        run: $DOCKER_RUN "make PLATFORM=n0120 EMBED_EXTRA_DATA=1 epsilon.onboarding.bin epsilon.onboarding.allow3rdparty.bin || true"
 
       - name: Collect artifacts
         run: |

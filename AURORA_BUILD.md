@@ -20,8 +20,8 @@ Cet environnement n'a pas `arm-none-eabi-gcc`/`make`, donc aucun binaire n'a ét
 Le workflow exécute :
 
 ```bash
-make PLATFORM=n0120 epsilon_userland.A.onboarding.dfu epsilon_userland.A.onboarding.allow3rdparty.dfu
-make PLATFORM=n0120 epsilon_userland.A.onboarding.bin epsilon_userland.A.onboarding.allow3rdparty.bin
+make PLATFORM=n0120 EMBED_EXTRA_DATA=1 epsilon.onboarding.dfu epsilon.onboarding.allow3rdparty.dfu
+make PLATFORM=n0120 EMBED_EXTRA_DATA=1 epsilon.onboarding.bin epsilon.onboarding.allow3rdparty.bin
 ```
 
 ## Build local
@@ -30,9 +30,9 @@ Prérequis : toolchain ARM GNU, make, Python 3, dépendances Epsilon (voir doc E
 
 ```bash
 # Depuis la racine du repo firmware
-make PLATFORM=n0120 epsilon_userland.A.onboarding.dfu
+make PLATFORM=n0120 epsilon.onboarding.dfu
 # ou .bin
-make PLATFORM=n0120 epsilon_userland.A.onboarding.bin
+make PLATFORM=n0120 epsilon.onboarding.bin
 ```
 
 ## Flash DFU (N0120 jailbreak)
@@ -42,7 +42,7 @@ make PLATFORM=n0120 epsilon_userland.A.onboarding.bin
 3. Flasher le DFU :
 
 ```bash
-dfu-util -a 0 -D epsilon_userland.A.onboarding.dfu
+dfu-util -a 0 -D epsilon.onboarding.dfu
 ```
 
 > Vérifie le slot/adresse attendu par ton bootloader/jailbreak N0120. Garde une voie de récupération DFU.
