@@ -1,6 +1,6 @@
 #include "led_studio_controller.h"
 
-#include <cstdio>
+#include <stdio.h>
 #include <algorithm>
 
 using namespace Escher;
@@ -40,7 +40,7 @@ static void drawRow(KDContext* ctx, int y, const char* label, int value, bool se
   ctx->fillRect(KDRect(10, y, 300, 22), bg);
   ctx->drawString(label, KDPoint(14, y + 3), KDGlyph::Style{.glyphColor = fg, .backgroundColor = bg, .font = KDFont::Size::Small});
   char buf[16];
-  std::snprintf(buf, sizeof(buf), "%d", value);
+  snprintf(buf, sizeof(buf), "%d", value);
   ctx->drawString(buf, KDPoint(220, y + 3), KDGlyph::Style{.glyphColor = fg, .backgroundColor = bg, .font = KDFont::Size::Small});
 }
 
