@@ -99,8 +99,9 @@ bool LedStudioController::handleEvent(Ion::Events::Event event) {
     return true;
   }
   int delta = 0;
-  if (event == Ion::Events::Right || event == Ion::Events::Plus) delta = 1;
-  if (event == Ion::Events::Left || event == Ion::Events::Minus) delta = -1;
+  int step = (sel <= 2) ? 16 : 5;
+  if (event == Ion::Events::Right || event == Ion::Events::Plus) delta = step;
+  if (event == Ion::Events::Left || event == Ion::Events::Minus) delta = -step;
   if (delta != 0) {
     KDColor c = m_view.color();
     int r = c.red(), g = c.green(), bl = c.blue();
