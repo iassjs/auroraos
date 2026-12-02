@@ -26,12 +26,12 @@ jobs:
           platform: device
 
       - name: Build full onboarding DFU (contains kernel+userland B)
-        run: $DOCKER_RUN "make -C epsilon PLATFORM=n0120 EMBED_EXTRA_DATA=1 epsilon.onboarding.allow3rdparty.dfu"
+        run: $DOCKER_RUN "make -C epsilon PLATFORM=n0120 EMBED_EXTRA_DATA=1 epsilon.onboarding.dfu || make -C epsilon PLATFORM=n0120 EMBED_EXTRA_DATA=1 epsilon.onboarding.allow3rdparty.dfu"
 
       - name: Collect artifacts
         run: |
           mkdir -p aurora-n0120-slotb
-          find epsilon/output/release -type f -name "epsilon.onboarding.allow3rdparty.dfu" -exec cp {} aurora-n0120-slotb/ \;
+          find epsilon/output/release -type f -name "epsilon.onboarding*.dfu" -exec cp {} aurora-n0120-slotb/ \;
           cd aurora-n0120-slotb && sha256sum * > SHA256SUMS.txt || true
           ls -la
 
