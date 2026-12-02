@@ -51,8 +51,8 @@ void Controller::DashboardView::drawRect(KDContext* ctx, KDRect rect) const {
   // Info card
   int cardY = kHeaderHeight + 4;
   ctx->fillRect(KDRect(kLeftMargin, cardY, 304, kCardHeight), surface);
-  ctx->drawString("Dashboard", KDPoint(kLeftMargin + 8, cardY + 4), KDFont::Size::Small, text, surface);
-  ctx->drawString("Nouveau shell Aurora - selectionne une app", KDPoint(kLeftMargin + 8, cardY + 22), KDFont::Size::Small, muted, surface);
+  ctx->drawString("Dashboard", KDPoint(kLeftMargin + 8, cardY + 4), KDGlyph::Style{.glyphColor = text, .backgroundColor = surface, .font = KDFont::Size::Small});
+  ctx->drawString("Nouveau shell Aurora - selectionne une app", KDPoint(kLeftMargin + 8, cardY + 22), KDGlyph::Style{.glyphColor = muted, .backgroundColor = surface, .font = KDFont::Size::Small});
   ctx->fillRect(KDRect(kLeftMargin, cardY, 3, kCardHeight), accent);
 
   // App list
@@ -75,14 +75,14 @@ void Controller::DashboardView::drawRect(KDContext* ctx, KDRect rect) const {
       msg = desc->upperName();
     }
     if (msg != I18n::Message::Default) {
-      ctx->drawString(I18n::translate(msg), KDPoint(kLeftMargin + 14, y + 5), KDFont::Size::Small, selected ? accent : text, rowBg);
+      ctx->drawString(I18n::translate(msg), KDPoint(kLeftMargin + 14, y + 5), KDGlyph::Style{.glyphColor = selected ? accent : text, .backgroundColor = rowBg, .font = KDFont::Size::Small});
     } else {
-      ctx->drawString("EXTERNAL", KDPoint(kLeftMargin + 14, y + 5), KDFont::Size::Small, selected ? accent : text, rowBg);
+      ctx->drawString("EXTERNAL", KDPoint(kLeftMargin + 14, y + 5), KDGlyph::Style{.glyphColor = selected ? accent : text, .backgroundColor = rowBg, .font = KDFont::Size::Small});
     }
     char num[2] = {0, 0};
     if (idx < 9) num[0] = static_cast<char>('1' + idx);
     else if (idx == 9) num[0] = '0';
-    if (num[0]) ctx->drawString(num, KDPoint(296, y + 5), KDFont::Size::Small, muted, rowBg);
+    if (num[0]) ctx->drawString(num, KDPoint(296, y + 5), KDGlyph::Style{.glyphColor = muted, .backgroundColor = rowBg, .font = KDFont::Size::Small});
   }
 
   int fy = y0 + kVisibleRows * kRowHeight + 2;
@@ -170,23 +170,24 @@ void Controller::switchToSelectedApp() {
       container->switchToBuiltinApp(selectedSnapshot);
     }
   } else {
-    assert(ExamModeManager::ExamMode().ruleset() == ExamMode::Ruleset::Off);
-    m_view.markWholeFrameAsDirty();
+    assert(ExamModeManager::ExamMode().ruleset() == Poincare::ExamMode::Ruleset::Off);
+    m_view.setSelection(m_selection);
+    m_view.setScroll(m_scroll);
     Ion::ExternalApps::App a = container->externalAppAtIndex(appIdx - container->numberOfBuiltinApps());
     container->switchToExternalApp(a);
   }
 }
 
 bool Controller::appIsForbidden(I18n::Message appName) const {
-  ExamMode examMode = ExamModeManager::ExamMode();
+  Poincare::ExamMode examMode = ExamModeManager::ExamMode();
   return (appName == I18n::Message::CodeApp && examMode.forbidCodeApp()) ||
          (appName == I18n::Message::ElementsApp && examMode.forbidElementsApp()) ||
          (appName == I18n::Message::SolverApp && examMode.forbidSolverApp());
 }
 
 I18n::Message Controller::forbiddenAppMessage() const {
-  ExamMode mode = ExamModeManager::ExamMode();
-  if (mode.ruleset() == ExamMode::Ruleset::PressToTest) return I18n::Message::ForbiddenAppInPressToTestMode;
+  Poincare::ExamMode mode = ExamModeManager::ExamMode();
+  if (mode.ruleset() == Poincare::ExamMode::Ruleset::PressToTest) return I18n::Message::ForbiddenAppInPressToTestMode;
   assert(mode.isActive());
   return I18n::Message::ForbiddenAppInExamMode;
 }
