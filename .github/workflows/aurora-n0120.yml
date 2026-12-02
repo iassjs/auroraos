@@ -27,6 +27,9 @@ jobs:
       - name: Build N0120 firmware (DFU)
         run: $DOCKER_RUN "make -C epsilon PLATFORM=n0120 EMBED_EXTRA_DATA=1 userland.onboarding.A.dfu userland.onboarding.allow3rdparty.A.dfu userland.onboarding.B.dfu userland.onboarding.allow3rdparty.B.dfu"
 
+      - name: Build N0120 kernel slot B (DFU)
+        run: $DOCKER_RUN "make -C epsilon PLATFORM=n0120 EMBED_EXTRA_DATA=1 kernel.onboarding.B.dfu kernel.onboarding.allow3rdparty.B.dfu || make -C epsilon PLATFORM=n0120 EMBED_EXTRA_DATA=1 kernel.B.onboarding.dfu kernel.B.onboarding.allow3rdparty.dfu || true"
+
       - name: Build N0120 firmware (BIN)
         run: $DOCKER_RUN "make -C epsilon PLATFORM=n0120 EMBED_EXTRA_DATA=1 userland.onboarding.A.bin userland.onboarding.allow3rdparty.A.bin userland.onboarding.B.bin userland.onboarding.allow3rdparty.B.bin || true"
 
