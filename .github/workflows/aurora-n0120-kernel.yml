@@ -1,4 +1,4 @@
-name: Aurora OS N0120 Kernel B
+name: Aurora OS N0120 Slot B (LibreHax)
 
 on:
   workflow_dispatch:
@@ -10,8 +10,8 @@ env:
   MAKEFLAGS: -j2
 
 jobs:
-  build-kernel-b:
-    name: Build Aurora Kernel (N0120 Slot B)
+  build-slot-b:
+    name: Build Aurora Slot B DFU (LibreHax)
     runs-on: ubuntu-latest
     steps:
       - name: Download toolchain
@@ -25,20 +25,19 @@ jobs:
         with:
           platform: device
 
-      - name: Build kernel slot B (DFU)
-        run: |
-          $DOCKER_RUN "make -C epsilon PLATFORM=n0120 EMBED_EXTRA_DATA=1 kernel.onboarding.allow3rdparty.B.dfu" ||           $DOCKER_RUN "make -C epsilon PLATFORM=n0120 EMBED_EXTRA_DATA=1 kernel.onboarding.B.dfu" ||           $DOCKER_RUN "make -C epsilon PLATFORM=n0120 EMBED_EXTRA_DATA=1 kernel.allow3rdparty.B.dfu" ||           $DOCKER_RUN "make -C epsilon PLATFORM=n0120 EMBED_EXTRA_DATA=1 kernel.B.dfu"
+      - name: Build full onboarding DFU (contains kernel+userland B)
+        run: $DOCKER_RUN "make -C epsilon PLATFORM=n0120 EMBED_EXTRA_DATA=1 epsilon.onboarding.allow3rdparty.dfu"
 
       - name: Collect artifacts
         run: |
-          mkdir -p aurora-n0120-kernel
-          find epsilon/output/release -type f -name "*kernel*B*.dfu" -exec cp {} aurora-n0120-kernel/ \;
-          cd aurora-n0120-kernel && sha256sum * > SHA256SUMS.txt || true
+          mkdir -p aurora-n0120-slotb
+          find epsilon/output/release -type f -name "epsilon.onboarding.allow3rdparty.dfu" -exec cp {} aurora-n0120-slotb/ \;
+          cd aurora-n0120-slotb && sha256sum * > SHA256SUMS.txt || true
           ls -la
 
-      - name: Upload kernel artifacts
+      - name: Upload artifacts
         uses: actions/upload-artifact@v6
         with:
-          name: aurora-n0120-kernel-b
-          path: aurora-n0120-kernel/*
+          name: aurora-n0120-slotb
+          path: aurora-n0120-slotb/*
           retention-days: 14
