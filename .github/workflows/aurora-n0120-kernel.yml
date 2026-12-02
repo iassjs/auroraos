@@ -1,0 +1,44 @@
+name: Aurora OS N0120 Kernel B
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/aurora-n0120-kernel.yml"
+
+env:
+  MAKEFLAGS: -j2
+
+jobs:
+  build-kernel-b:
+    name: Build Aurora Kernel (N0120 Slot B)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download toolchain
+        uses: numworks/setup-arm-toolchain@latest
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Build container and define DOCKER_RUN
+        uses: ./.github/actions/docker-builder
+        with:
+          platform: device
+
+      - name: Build kernel slot B (DFU)
+        run: |
+          $DOCKER_RUN "make -C epsilon PLATFORM=n0120 EMBED_EXTRA_DATA=1 kernel.onboarding.allow3rdparty.B.dfu" ||           $DOCKER_RUN "make -C epsilon PLATFORM=n0120 EMBED_EXTRA_DATA=1 kernel.onboarding.B.dfu" ||           $DOCKER_RUN "make -C epsilon PLATFORM=n0120 EMBED_EXTRA_DATA=1 kernel.allow3rdparty.B.dfu" ||           $DOCKER_RUN "make -C epsilon PLATFORM=n0120 EMBED_EXTRA_DATA=1 kernel.B.dfu"
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p aurora-n0120-kernel
+          find epsilon/output/release -type f -name "*kernel*B*.dfu" -exec cp {} aurora-n0120-kernel/ \;
+          cd aurora-n0120-kernel && sha256sum * > SHA256SUMS.txt || true
+          ls -la
+
+      - name: Upload kernel artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: aurora-n0120-kernel-b
+          path: aurora-n0120-kernel/*
+          retention-days: 14
