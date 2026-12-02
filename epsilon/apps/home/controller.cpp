@@ -8,7 +8,7 @@
 #include <escher/theme/color_picker.h>
 
 #include <algorithm>
-#include <cassert>
+#include <assert.h>
 
 #include "app.h"
 
